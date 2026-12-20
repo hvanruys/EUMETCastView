@@ -35,6 +35,21 @@
 #else
 #include <hdf5/serial/hdf5.h>
 #endif
+
+// HDF5 2.0 maps H5Dread_chunk to H5Dread_chunk2, which also takes the size of
+// the buffer; 1.x has only the five-argument form. bufSize must be the size of
+// buf in bytes.
+static herr_t readRawChunk(hid_t did, const hsize_t *offset, uint32_t *filters,
+                           void *buf, size_t bufSize)
+{
+#if H5_VERSION_GE(2, 0, 0)
+    return H5Dread_chunk(did, H5P_DEFAULT, offset, filters, buf, &bufSize);
+#else
+    Q_UNUSED(bufSize);
+    return H5Dread_chunk(did, H5P_DEFAULT, offset, filters, buf);
+#endif
+}
+
 #include <netcdf.h>
 #include "charls.hpp"
 
@@ -9606,8 +9621,8 @@ int SegmentListGeostationary::read_compressed_chunks_hdf5(const char* filename, 
 
         // Read compressed chunk directly
         uint32_t filter_mask = 0;
-        status = H5Dread_chunk(dataset_id, H5P_DEFAULT, offset.data(),
-                               &filter_mask, compressed_buffer.data());
+        status = readRawChunk(dataset_id, offset.data(), &filter_mask,
+                              compressed_buffer.data(), compressed_buffer.size());
 
         if (status < 0) {
             std::cerr << "Failed to read chunk " << chunk_idx << std::endl;
@@ -10475,8 +10490,8 @@ static void readFCISegment(const FCISegmentRead &seg,
                 quint32 filterMask = 0;
                 if (H5Dget_chunk_storage_size(did, offset, &storage) >= 0 && storage > 0) {
                     compressed.resize((int)storage);
-                    if (H5Dread_chunk(did, H5P_DEFAULT, offset, &filterMask,
-                                      compressed.data()) >= 0 && filterMask == 0) {
+                    if (readRawChunk(did, offset, &filterMask, compressed.data(),
+                                     (size_t)compressed.size()) >= 0 && filterMask == 0) {
                         stride  = (int)chunkDims[1];
                         dnCount = (long)chunkDims[0] * chunkDims[1];
                     } else {
