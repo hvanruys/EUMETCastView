@@ -7,8 +7,9 @@ in two and squashed into a strip. The Inv boxes on the METimage tab now work
 under every histogram method: CLAHE used to ignore them, and None 95% and None
 100% showed an inverted Equalize instead of themselves. Saturated VII pixels
 show white instead of as a black hole. The VII CLAHE clip limit has a slider of
-its own. And "normal size" in the image view is one image
-pixel per screen pixel again on a scaled display.
+its own. "Normal size" in the image view is one image pixel per screen pixel
+again on a scaled display. And the source builds against HDF5 2.0, which MSYS2
+now ships.
 
 ### Projections
 
@@ -64,6 +65,16 @@ pixel per screen pixel again on a scaled display.
   on a display scaled by 125 % Qt hands the application a device pixel ratio
   of 1.25, so "normal size" was really 125 %. It now divides that ratio back
   out, and the percentage in the title follows, rounded rather than truncated.
+
+### Build
+
+- **Builds against HDF5 2.0.** HDF5 2.0, which MSYS2 has moved to, maps
+  `H5Dread_chunk` to `H5Dread_chunk2`, which takes a sixth argument: the size
+  of the buffer. The FCI segment reader and `read_compressed_chunks_hdf5`
+  still made the five-argument call, so `segmentlistgeostationary.cpp` no
+  longer compiled. Both now go through `readRawChunk()`, which passes the
+  buffer size on 2.0 and later and makes the old call on 1.x, so a build
+  against an older HDF5, such as the Ubuntu 20.04 AppImage, is unchanged.
 
 ## 2.1.8
 
